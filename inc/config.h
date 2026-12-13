@@ -103,6 +103,13 @@ struct packed ff_cfg {
 #define DISPLAY_inverse  (1<<6)
 #define DISPLAY_slow     (1<<7)
 #define DISPLAY_hflip    (1<<8)
+#define DISPLAY_vertical (1<<9)
+/* With DISPLAY_vertical: pixels hidden at the top of the view (bits 15:10).
+ * 0 = none specified; HIDETOP_narrow = as implied by -narrow[er]. */
+#define _DISPLAY_hidetop 10
+#define DISPLAY_hidetop(x) ((x)<<_DISPLAY_hidetop)
+#define DISPLAY_hidetop_mask (63u<<_DISPLAY_hidetop)
+#define DISPLAY_hidetop_narrow 63
 /* Only if DISPLAY_lcd: */
 #define _DISPLAY_lcd_columns 5
 #define DISPLAY_lcd_columns(x) ((x)<<_DISPLAY_lcd_columns)

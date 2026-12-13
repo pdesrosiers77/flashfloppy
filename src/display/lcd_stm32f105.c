@@ -626,7 +626,8 @@ bool_t lcd_init(void)
 
         if (is_oled_display) {
             oled_height = (ff_cfg.display_type & DISPLAY_oled_64) ? 64 : 32;
-            lcd_columns = (ff_cfg.oled_font == FONT_8x16) ? 16
+            lcd_columns = (ff_cfg.display_type & DISPLAY_vertical) ? 40
+                : (ff_cfg.oled_font == FONT_8x16) ? 16
                 : (ff_cfg.display_type & DISPLAY_narrower) ? 16
                 : (ff_cfg.display_type & DISPLAY_narrow) ? 18 : 21;
             lcd_rows = 4;
@@ -802,6 +803,8 @@ static unsigned int oled_queue_cmds(
     return p - buf;
 }
 
+#include "oled_vert.h"
+
 static void oled_double_height(uint8_t *dst, uint8_t *src, uint8_t mask)
 {
     const uint8_t tbl[] = {
@@ -939,6 +942,16 @@ static unsigned int ssd1306_prep_buffer(void)
         return oled_start_i2c(buffer);
     }
 
+    if (oled_vertical()) {
+        /* Rotated panel: render two 8-pixel pages from the bitmap layout. */
+        if (i2c_row == 0)
+            vert_layout();
+        oled_vert_page(&buffer[0], 2*i2c_row);
+        oled_vert_page(&buffer[128], 2*i2c_row + 1);
+        i2c_row++;
+        return 256;
+    }
+
     /* Convert one row of text[] into buffer[] writes. */
     size = oled_to_lcd_row(i2c_row);
     if (size != 0)
@@ -968,13 +981,19 @@ static unsigned int sh1106_prep_buffer(void)
     }
 
     /* Convert one row of text[] into buffer[] writes. */
-    size = oled_to_lcd_row(i2c_row/2);
-    if (size != 0) {
-        oled_double_height(&buffer[128], &buffer[(size == 1) ? 128 : 0],
-                           (i2c_row & 1) + 1);
+    if (oled_vertical()) {
+        if (i2c_row == 0)
+            vert_layout();
+        oled_vert_page(&buffer[128], i2c_row);
     } else {
-        if (!(i2c_row & 1))
-            memcpy(&buffer[128], &buffer[0], 128);
+        size = oled_to_lcd_row(i2c_row/2);
+        if (size != 0) {
+            oled_double_height(&buffer[128], &buffer[(size == 1) ? 128 : 0],
+                               (i2c_row & 1) + 1);
+        } else {
+            if (!(i2c_row & 1))
+                memcpy(&buffer[128], &buffer[0], 128);
+        }
     }
 
     /* Every 8 rows needs a new page address and hence new I2C transaction. */

@@ -1210,6 +1210,15 @@ static void read_ff_cfg(void)
                         ff_cfg.display_type |= DISPLAY_slow;
                     } else if (!strcmp(p, "hflip")) {
                         ff_cfg.display_type |= DISPLAY_hflip;
+                    } else if (!strcmp(p, "vertical")) {
+                        ff_cfg.display_type |= DISPLAY_vertical;
+                    } else if (!strncmp(p, "hidetop", 7)) {
+                        unsigned int n = DISPLAY_hidetop_narrow;
+                        if (p[7] != '\0')
+                            n = min_t(unsigned int, strtol(p+7, NULL, 10),
+                                      DISPLAY_hidetop_narrow - 1);
+                        ff_cfg.display_type &= ~DISPLAY_hidetop_mask;
+                        ff_cfg.display_type |= DISPLAY_hidetop(n);
                     }
                 }
             }
